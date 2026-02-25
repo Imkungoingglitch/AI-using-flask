@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Image Classification</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ccc; border-radius: 5px; }
+        #image-preview { max-width: 100%; height: auto; margin-top: 10px; display: block; }
+        #results { margin-top: 20px; padding: 10px; border: 1px solid #eee; border-radius: 3px; background-color: #f9f9f9; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>ResNet50 Classification for Malnutrition</h1>
+        
+        <form id="upload-form">
+            <label for="image-upload">Upload Image:</label><br>
+            <input type="file" id="image-upload" name="image" accept="image/*" required><br><br>
+            <button type="submit" id="submit-btn">Classify Image</button>
+        </form>
+
+        <img id="image-preview" class="hidden" src="#" alt="Image Preview">
+
+        <div id="results" class="hidden">
+            <h2>Prediction Result:</h2>
+            <p><strong>Class:</strong> <span id="predicted-class"></span></p>
+            <p><strong>Confidence:</strong> <span id="confidence"></span></p>
+            <h3>All Probabilities:</h3>
+            <ul id="all-probs"></ul>
+        </div>
+
+        <p id="loading" class="hidden">Classifying... please wait.</p>
+        <p id="error-message" style="color: red;" class="hidden"></p>
+    </div>
+
+    <script>
+        document.getElementById('upload-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const form = e.target;
+            const fileInput = document.getElementById('image-upload');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert("Please select an image file.");
+                return;
+            }
+
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('image-preview');
+                preview.src = event.target.result;
+                preview.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (response.ok && result.success) {
+                    
+                    document.getElementById('predicted-class').textContent = result.prediction.class;
+                    document.getElementById('confidence').textContent = result.prediction.confidence;
+                    
+                   
+                    const allProbsList = document.getElementById('all-probs');
+                    allProbsList.innerHTML = ''; 
+                    for (const [key, value] of Object.entries(result.all_predictions)) {
+                        const listItem = document.createElement('li');
+                        listItem.textContent = `${key}: ${value}`;
+                        allProbsList.appendChild(listItem);
+                    }
+
+                    document.getElementById('results').classList.remove('hidden');
+
+                } else {
+
+                    document.getElementById('error-message').textContent = 'Prediction failed: ' + (result.error || 'Unknown error');
+                    document.getElementById('error-message').classList.remove('hidden');
+                }
+            } catch (error) {
+
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('error-message').textContent = 'Network Error: Could not connect to the server.';
+                document.getElementById('error-message').classList.remove('hidden');
+            }
+        });
+    </script>
+
+</body>
+</html>

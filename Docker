@@ -1,0 +1,26 @@
+# Dockerfile
+
+# 1. Base Image: Use a lightweight Python image
+# Use the Python version you developed your app with (e.g., 3.9)
+FROM python:3.9-slim
+
+# 2. Environment Variables
+ENV PYTHONUNBUFFERED 1
+ENV FLASK_APP app.py
+
+# 3. Working Directory
+WORKDIR /app
+
+# 4. Copy and Install Dependencies (Uses caching)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 5. Copy Application Files (Includes your app.py, HTML, and your model folder)
+COPY . .
+
+# 6. Expose Port (Render uses 8000 by default)
+EXPOSE 8000 
+
+# 7. Startup Command (Using Gunicorn to serve app.py with Flask variable 'app')
+# Make sure your main Flask instance is named 'app'
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "app:app"]

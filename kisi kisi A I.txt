@@ -1,0 +1,7 @@
+fuzzy dikasih study case lalu tentukan fuzzyna
+linier regression difariate
+disicion tree mencari root
+KNN
+neural network back propagation 
+k means cara mencari centroid
+etika AI
